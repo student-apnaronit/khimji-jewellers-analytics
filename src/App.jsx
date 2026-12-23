@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
+import Today from './pages/Today/Today'
 import Reports from './pages/Reports/Reports'
 import { SHOWROOMS } from './pages/Reports/data/reportsData'
 
 const DEMO_OTP = '482916'
 const OTP_LENGTH = 6
+const AUTHENTICATED_PATHS = ['/today', '/reports']
 
 const initialForm = {
   mobile: '',
@@ -136,7 +138,7 @@ function SignInPage({ onContinue }) {
   )
 }
 
-function OtpVerificationPage({ mobile, onBack }) {
+function OtpVerificationPage({ mobile, onBack, onVerified }) {
   const [otp, setOtp] = useState(emptyOtp)
   const [secondsLeft, setSecondsLeft] = useState(60)
   const [status, setStatus] = useState({ type: '', message: '' })
@@ -236,6 +238,7 @@ function OtpVerificationPage({ mobile, onBack }) {
 
     if (enteredOtp === DEMO_OTP) {
       setStatus({ type: 'success', message: 'Demo code verified successfully.' })
+      onVerified()
       return
     }
 
@@ -345,54 +348,81 @@ function OtpVerificationPage({ mobile, onBack }) {
 }
 
 function App() {
-  const [page, setPage] = useState('signin')
+  const [authPage, setAuthPage] = useState('signin')
   const [mobile, setMobile] = useState('')
   const [selectedShowroom, setSelectedShowroom] = useState(SHOWROOMS[0])
   const [pathname, setPathname] = useState(
     () => window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/',
   )
 
+  const navigateTo = (path) => {
+    const nextPath = path.toLowerCase().replace(/\/+$/, '') || '/'
+
+    if (!AUTHENTICATED_PATHS.includes(nextPath)) {
+      return
+    }
+
+    window.history.pushState({}, '', nextPath)
+    setPathname(nextPath)
+  }
+
   useEffect(() => {
     const handlePopState = () => {
-      setPathname(window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
+      const nextPath = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+      setPathname(nextPath)
+      setAuthPage(AUTHENTICATED_PATHS.includes(nextPath) ? 'app' : 'signin')
     }
     window.addEventListener('popstate', handlePopState)
     return () => window.removeEventListener('popstate', handlePopState)
   }, [])
 
-  if (pathname === '/reports') {
+  if (authPage === 'app') {
+    const isReports = pathname === '/reports'
+    const activeNav = isReports ? 'Reports' : 'Today'
+
     return (
       <div className="app-shell">
-        <Sidebar
-          activeNav="Reports"
-          onNavigate={(path) => {
-            if (path === '/reports') {
-              window.history.pushState({}, '', path)
-              setPathname(path)
-            }
-          }}
-        />
+        <Sidebar activeNav={activeNav} onNavigate={navigateTo} />
         <div className="main-wrapper">
           <Header
-            title="Reports"
+            title={isReports ? 'Reports' : 'Today'}
             selectedShowroom={selectedShowroom}
             onSelectShowroom={setSelectedShowroom}
+            onLogout={() => {
+              setAuthPage('signin')
+              setMobile('')
+              window.history.pushState({}, '', '/')
+              setPathname('/')
+            }}
           />
-          <Reports selectedShowroom={selectedShowroom} />
+          {isReports ? (
+            <Reports selectedShowroom={selectedShowroom} />
+          ) : (
+            <Today />
+          )}
         </div>
       </div>
     )
   }
 
-  if (page === 'otp') {
-    return <OtpVerificationPage mobile={mobile} onBack={() => setPage('signin')} />
+  if (authPage === 'otp') {
+    return (
+      <OtpVerificationPage
+        mobile={mobile}
+        onBack={() => setAuthPage('signin')}
+        onVerified={() => {
+          setAuthPage('app')
+          navigateTo('/today')
+        }}
+      />
+    )
   }
 
   return (
     <SignInPage
       onContinue={(submittedMobile) => {
         setMobile(submittedMobile)
-        setPage('otp')
+        setAuthPage('otp')
       }}
     />
   )

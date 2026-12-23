@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { CameraIcon, ChevronDownIcon, StoreIcon } from './Icons';
 import { SHOWROOMS } from '../pages/Reports/data/reportsData';
 
-export default function Header({ title = 'Reports', selectedShowroom, onSelectShowroom }) {
+export default function Header({
+  title = 'Reports',
+  selectedShowroom,
+  onSelectShowroom,
+  onLogout,
+}) {
   const [showroomOpen, setShowroomOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const showroomRef = useRef(null);
@@ -96,6 +101,16 @@ export default function Header({ title = 'Reports', selectedShowroom, onSelectSh
                 onClick={() => setProfileOpen(false)}
               >
                 <span>Preferences</span>
+              </button>
+              <button
+                type="button"
+                className="dropdown-option"
+                onClick={() => {
+                  setProfileOpen(false);
+                  onLogout?.();
+                }}
+              >
+                <span>Sign out</span>
               </button>
             </div>
           )}
