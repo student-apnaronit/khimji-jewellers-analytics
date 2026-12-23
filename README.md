@@ -1,16 +1,53 @@
-# React + Vite
+# Khimji Jewellers Analytics — Customers Dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A responsive React and Vite customer analytics dashboard built with custom CSS and Lucide React icons.
 
-Currently, two official plugins are available:
+## Requirements
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- Node.js 18 or newer
+- npm
 
-## React Compiler
+## Run locally
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm install
+npm run dev
+```
 
-## Expanding the Oxlint configuration
+Open the local URL printed by Vite (by default, <http://localhost:5173/>).
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+## Project structure
+
+```text
+khimji-customers/
+├── public/
+│   └── logo.png
+├── index.html
+├── package.json
+├── package-lock.json
+├── README.md
+├── vite.config.js
+└── src/
+    ├── App.jsx
+    ├── App.css
+    ├── index.css
+    ├── main.jsx
+    ├── components/
+    │   ├── Sidebar.jsx
+    │   ├── Header.jsx
+    │   ├── SummaryCards.jsx
+    │   ├── CallCustomers.jsx
+    │   ├── CustomerTable.jsx
+    │   └── CustomerDetails.jsx
+    └── data/
+        └── customers.js
+```
+
+The customer records are sample data and do not require a backend. Search, row selection, sidebar active state, and detail-panel actions run in the browser. Call buttons intentionally do not place calls; the interface explains that telephony is not connected.

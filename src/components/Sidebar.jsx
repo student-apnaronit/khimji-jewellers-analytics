@@ -1,58 +1,52 @@
 import {
-  BellIcon,
-  CalendarIcon,
-  HeatmapIcon,
-  ReportsIcon,
-  SettingsIcon,
-  UsersIcon,
-} from './Icons';
+  BarChart3,
+  Bell,
+  CalendarDays,
+  Layers2,
+  LogOut,
+  Settings,
+  UsersRound,
+} from 'lucide-react';
 
-const NAV_ITEMS = [
-  { id: 'Today', label: 'Today', path: '/today', icon: CalendarIcon },
-  { id: 'Alerts', label: 'Alerts', path: '/alerts', icon: BellIcon, badge: 3 },
-  { id: 'Heatmap', label: 'Heatmap', path: '/heatmap', icon: HeatmapIcon },
-  { id: 'Reports', label: 'Reports', path: '/reports', icon: ReportsIcon },
-  { id: 'Customers', label: 'Customers', path: '/customers', icon: UsersIcon },
-  { id: 'Settings', label: 'Settings', path: '/settings', icon: SettingsIcon },
+const navigation = [
+  { label: 'Today', icon: CalendarDays },
+  { label: 'Alerts', icon: Bell, badge: '3' },
+  { label: 'Heatmap', icon: Layers2 },
+  { label: 'Reports', icon: BarChart3 },
+  { label: 'Customers', icon: UsersRound },
+  { label: 'Settings', icon: Settings },
 ];
 
-export default function Sidebar({ activeNav = 'Reports', onNavigate, alertCount = 3 }) {
+export default function Sidebar({ activeItem, onNavigate }) {
   return (
-    <aside className="sidebar" aria-label="Primary navigation">
-      <div className="sidebar-brand">
-        <div className="brand-logo-box">LOGO</div>
-        <div className="brand-text">
-          <div className="brand-name">Khimji Jewellers</div>
-          <div className="brand-subtitle">Analytics</div>
-        </div>
-      </div>
+    <aside className="sidebar">
+      <a className="brand" href="#customers" aria-label="Khimji Jewellers Analytics home">
+        <span className="brand-mark"><img src="/logo.png" alt="" /></span>
+        <span className="brand-copy">
+          <strong>Khimji Jewellers</strong>
+          <span>Analytics</span>
+        </span>
+      </a>
 
-      <nav className="sidebar-nav">
-        {NAV_ITEMS.map(({ id, label, path, icon: Icon }) => {
-          const isActive = activeNav === id;
-          const badge = id === 'Alerts' && alertCount > 0 ? alertCount : null;
-          return (
-            <a
-              key={id}
-              href={path}
-              className={`nav-item${isActive ? ' active' : ''}`}
-              aria-current={isActive ? 'page' : undefined}
-              onClick={(event) => {
-                event.preventDefault();
-                if (onNavigate) {
-                  onNavigate(path, id);
-                }
-              }}
-            >
-              <span className="nav-item-left">
-                <Icon size={18} />
-                <span>{label}</span>
-              </span>
-              {badge != null && <span className="nav-badge">{badge}</span>}
-            </a>
-          );
-        })}
+      <nav className="side-navigation" aria-label="Main navigation">
+        {navigation.map(({ label, icon: Icon, badge }) => (
+          <button
+            className={`side-link${activeItem === label ? ' active' : ''}`}
+            key={label}
+            onClick={() => onNavigate(label)}
+            type="button"
+          >
+            <Icon size={18} strokeWidth={2.2} />
+            <span>{label}</span>
+            {badge && <span className="nav-badge">{badge}</span>}
+          </button>
+        ))}
       </nav>
+
+      <button className="side-link sign-out" type="button" onClick={() => onNavigate('Sign out')}>
+        <LogOut size={18} strokeWidth={2.2} />
+        <span>Sign out</span>
+      </button>
     </aside>
   );
 }
