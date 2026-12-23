@@ -4,11 +4,12 @@ import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Today from './pages/Today/Today'
 import Reports from './pages/Reports/Reports'
+import Heatmap from './pages/Heatmap/Heatmap'
 import { SHOWROOMS } from './pages/Reports/data/reportsData'
 
 const DEMO_OTP = '482916'
 const OTP_LENGTH = 6
-const AUTHENTICATED_PATHS = ['/today', '/reports']
+const AUTHENTICATED_PATHS = ['/today', '/heatmap', '/reports', '/alerts', '/customers', '/settings']
 
 const initialForm = {
   mobile: '',
@@ -377,15 +378,22 @@ function App() {
   }, [])
 
   if (authPage === 'app') {
-    const isReports = pathname === '/reports'
-    const activeNav = isReports ? 'Reports' : 'Today'
+    const navLabels = {
+      '/today': 'Today',
+      '/alerts': 'Alerts',
+      '/heatmap': 'Heatmap',
+      '/reports': 'Reports',
+      '/customers': 'Customers',
+      '/settings': 'Settings',
+    }
+    const activeNav = navLabels[pathname] ?? 'Today'
 
     return (
       <div className="app-shell">
         <Sidebar activeNav={activeNav} onNavigate={navigateTo} />
         <div className="main-wrapper">
           <Header
-            title={isReports ? 'Reports' : 'Today'}
+            title={activeNav}
             selectedShowroom={selectedShowroom}
             onSelectShowroom={setSelectedShowroom}
             onLogout={() => {
@@ -395,10 +403,14 @@ function App() {
               setPathname('/')
             }}
           />
-          {isReports ? (
-            <Reports selectedShowroom={selectedShowroom} />
-          ) : (
-            <Today />
+          {pathname === '/reports' && <Reports selectedShowroom={selectedShowroom} />}
+          {pathname === '/heatmap' && <Heatmap />}
+          {pathname === '/today' && <Today />}
+          {['/alerts', '/customers', '/settings'].includes(pathname) && (
+            <main className="placeholder-page">
+              <h2>{activeNav}</h2>
+              <p>This section is ready for its dashboard implementation.</p>
+            </main>
           )}
         </div>
       </div>
