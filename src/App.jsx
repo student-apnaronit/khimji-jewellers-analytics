@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
 import Reports from './pages/Reports/Reports'
+import Today from './pages/Today/Today'
+import Heatmap from './pages/Heatmap/Heatmap'
 import { SHOWROOMS } from './pages/Reports/data/reportsData'
 
 const DEMO_OTP = '482916'
@@ -136,7 +139,7 @@ function SignInPage({ onContinue }) {
   )
 }
 
-function OtpVerificationPage({ mobile, onBack }) {
+function OtpVerificationPage({ mobile, onBack, onVerify }) {
   const [otp, setOtp] = useState(emptyOtp)
   const [secondsLeft, setSecondsLeft] = useState(60)
   const [status, setStatus] = useState({ type: '', message: '' })
@@ -236,6 +239,7 @@ function OtpVerificationPage({ mobile, onBack }) {
 
     if (enteredOtp === DEMO_OTP) {
       setStatus({ type: 'success', message: 'Demo code verified successfully.' })
+      onVerify()
       return
     }
 
@@ -345,56 +349,92 @@ function OtpVerificationPage({ mobile, onBack }) {
 }
 
 function App() {
-  const [page, setPage] = useState('signin')
   const [mobile, setMobile] = useState('')
   const [selectedShowroom, setSelectedShowroom] = useState(SHOWROOMS[0])
-  const [pathname, setPathname] = useState(
-    () => window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/',
-  )
+  const navigate = useNavigate()
 
-  useEffect(() => {
-    const handlePopState = () => {
-      setPathname(window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
-    }
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
-
-  if (pathname === '/reports') {
-    return (
-      <div className="app-shell">
-        <Sidebar
-          activeNav="Reports"
-          onNavigate={(path) => {
-            if (path === '/reports') {
-              window.history.pushState({}, '', path)
-              setPathname(path)
-            }
-          }}
-        />
-        <div className="main-wrapper">
-          <Header
-            title="Reports"
+  return (
+    <Routes>
+      <Route
+        path="/signin"
+        element={
+          <SignInPage
+            onContinue={(submittedMobile) => {
+              setMobile(submittedMobile)
+              navigate('/otp')
+            }}
+          />
+        }
+      />
+      <Route
+        path="/otp"
+        element={
+          <OtpVerificationPage
+            mobile={mobile}
+            onBack={() => navigate('/signin')}
+            onVerify={() => navigate('/today')}
+          />
+        }
+      />
+      <Route
+        element={
+          <DashboardLayout
             selectedShowroom={selectedShowroom}
             onSelectShowroom={setSelectedShowroom}
           />
-          <Reports selectedShowroom={selectedShowroom} />
-        </div>
-      </div>
-    )
-  }
+        }
+      >
+        <Route path="/today" element={<Today />} />
+        <Route path="/alerts" element={<PlaceholderPage title="Alerts" />} />
+        <Route path="/heatmap" element={<Heatmap />} />
+        <Route path="/reports" element={<Reports selectedShowroom={selectedShowroom} />} />
+        <Route path="/customers" element={<PlaceholderPage title="Customers" />} />
+        <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
+      </Route>
+      <Route path="/" element={<Navigate to="/signin" replace />} />
+      <Route path="*" element={<Navigate to="/signin" replace />} />
+    </Routes>
+  )
+}
 
-  if (page === 'otp') {
-    return <OtpVerificationPage mobile={mobile} onBack={() => setPage('signin')} />
-  }
+function DashboardLayout({ selectedShowroom, onSelectShowroom }) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const activeNav = NAV_ITEMS.find((item) => item.path === location.pathname)?.label ?? 'Today'
 
   return (
-    <SignInPage
-      onContinue={(submittedMobile) => {
-        setMobile(submittedMobile)
-        setPage('otp')
-      }}
-    />
+    <div className="app-shell">
+      <Sidebar
+        activeNav={activeNav}
+        onNavigate={(path) => navigate(path)}
+      />
+      <div className="main-wrapper">
+        <Header
+          title={activeNav}
+          selectedShowroom={selectedShowroom}
+          onSelectShowroom={onSelectShowroom}
+        />
+        <Outlet />
+      </div>
+    </div>
+  )
+}
+
+const NAV_ITEMS = [
+  { label: 'Today', path: '/today' },
+  { label: 'Alerts', path: '/alerts' },
+  { label: 'Heatmap', path: '/heatmap' },
+  { label: 'Reports', path: '/reports' },
+  { label: 'Customers', path: '/customers' },
+  { label: 'Settings', path: '/settings' },
+]
+
+function PlaceholderPage({ title }) {
+  return (
+    <main className="placeholder-page">
+      <h2>{title}</h2>
+      <p>This section is ready for its dashboard implementation.</p>
+    </main>
   )
 }
 
