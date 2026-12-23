@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import './App.css'
 import Header from './components/Header'
 import Sidebar from './components/Sidebar'
-import Reports from './pages/Reports/Reports'
 import Today from './pages/Today/Today'
+import Reports from './pages/Reports/Reports'
 import Heatmap from './pages/Heatmap/Heatmap'
 import { SHOWROOMS } from './pages/Reports/data/reportsData'
 
 const DEMO_OTP = '482916'
 const OTP_LENGTH = 6
+const AUTHENTICATED_PATHS = ['/today', '/heatmap', '/reports', '/alerts', '/customers', '/settings']
 
 const initialForm = {
   mobile: '',
@@ -139,7 +139,7 @@ function SignInPage({ onContinue }) {
   )
 }
 
-function OtpVerificationPage({ mobile, onBack, onVerify }) {
+function OtpVerificationPage({ mobile, onBack, onVerified }) {
   const [otp, setOtp] = useState(emptyOtp)
   const [secondsLeft, setSecondsLeft] = useState(60)
   const [status, setStatus] = useState({ type: '', message: '' })
@@ -239,7 +239,7 @@ function OtpVerificationPage({ mobile, onBack, onVerify }) {
 
     if (enteredOtp === DEMO_OTP) {
       setStatus({ type: 'success', message: 'Demo code verified successfully.' })
-      onVerify()
+      onVerified()
       return
     }
 
@@ -349,92 +349,94 @@ function OtpVerificationPage({ mobile, onBack, onVerify }) {
 }
 
 function App() {
+  const [authPage, setAuthPage] = useState('signin')
   const [mobile, setMobile] = useState('')
   const [selectedShowroom, setSelectedShowroom] = useState(SHOWROOMS[0])
-  const navigate = useNavigate()
+  const [pathname, setPathname] = useState(
+    () => window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/',
+  )
 
-  return (
-    <Routes>
-      <Route
-        path="/signin"
-        element={
-          <SignInPage
-            onContinue={(submittedMobile) => {
-              setMobile(submittedMobile)
-              navigate('/otp')
-            }}
-          />
-        }
-      />
-      <Route
-        path="/otp"
-        element={
-          <OtpVerificationPage
-            mobile={mobile}
-            onBack={() => navigate('/signin')}
-            onVerify={() => navigate('/today')}
-          />
-        }
-      />
-      <Route
-        element={
-          <DashboardLayout
+  const navigateTo = (path) => {
+    const nextPath = path.toLowerCase().replace(/\/+$/, '') || '/'
+
+    if (!AUTHENTICATED_PATHS.includes(nextPath)) {
+      return
+    }
+
+    window.history.pushState({}, '', nextPath)
+    setPathname(nextPath)
+  }
+
+  useEffect(() => {
+    const handlePopState = () => {
+      const nextPath = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+      setPathname(nextPath)
+      setAuthPage(AUTHENTICATED_PATHS.includes(nextPath) ? 'app' : 'signin')
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  if (authPage === 'app') {
+    const navLabels = {
+      '/today': 'Today',
+      '/alerts': 'Alerts',
+      '/heatmap': 'Heatmap',
+      '/reports': 'Reports',
+      '/customers': 'Customers',
+      '/settings': 'Settings',
+    }
+    const activeNav = navLabels[pathname] ?? 'Today'
+
+    return (
+      <div className="app-shell">
+        <Sidebar activeNav={activeNav} onNavigate={navigateTo} />
+        <div className="main-wrapper">
+          <Header
+            title={activeNav}
             selectedShowroom={selectedShowroom}
             onSelectShowroom={setSelectedShowroom}
+            onLogout={() => {
+              setAuthPage('signin')
+              setMobile('')
+              window.history.pushState({}, '', '/')
+              setPathname('/')
+            }}
           />
-        }
-      >
-        <Route path="/today" element={<Today />} />
-        <Route path="/alerts" element={<PlaceholderPage title="Alerts" />} />
-        <Route path="/heatmap" element={<Heatmap />} />
-        <Route path="/reports" element={<Reports selectedShowroom={selectedShowroom} />} />
-        <Route path="/customers" element={<PlaceholderPage title="Customers" />} />
-        <Route path="/settings" element={<PlaceholderPage title="Settings" />} />
-      </Route>
-      <Route path="/" element={<Navigate to="/signin" replace />} />
-      <Route path="*" element={<Navigate to="/signin" replace />} />
-    </Routes>
-  )
-}
-
-function DashboardLayout({ selectedShowroom, onSelectShowroom }) {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const activeNav = NAV_ITEMS.find((item) => item.path === location.pathname)?.label ?? 'Today'
-
-  return (
-    <div className="app-shell">
-      <Sidebar
-        activeNav={activeNav}
-        onNavigate={(path) => navigate(path)}
-      />
-      <div className="main-wrapper">
-        <Header
-          title={activeNav}
-          selectedShowroom={selectedShowroom}
-          onSelectShowroom={onSelectShowroom}
-        />
-        <Outlet />
+          {pathname === '/reports' && <Reports selectedShowroom={selectedShowroom} />}
+          {pathname === '/heatmap' && <Heatmap />}
+          {pathname === '/today' && <Today />}
+          {['/alerts', '/customers', '/settings'].includes(pathname) && (
+            <main className="placeholder-page">
+              <h2>{activeNav}</h2>
+              <p>This section is ready for its dashboard implementation.</p>
+            </main>
+          )}
+        </div>
       </div>
-    </div>
-  )
-}
+    )
+  }
 
-const NAV_ITEMS = [
-  { label: 'Today', path: '/today' },
-  { label: 'Alerts', path: '/alerts' },
-  { label: 'Heatmap', path: '/heatmap' },
-  { label: 'Reports', path: '/reports' },
-  { label: 'Customers', path: '/customers' },
-  { label: 'Settings', path: '/settings' },
-]
+  if (authPage === 'otp') {
+    return (
+      <OtpVerificationPage
+        mobile={mobile}
+        onBack={() => setAuthPage('signin')}
+        onVerified={() => {
+          setAuthPage('app')
+          navigateTo('/today')
+        }}
+      />
+    )
+  }
 
-function PlaceholderPage({ title }) {
   return (
-    <main className="placeholder-page">
-      <h2>{title}</h2>
-      <p>This section is ready for its dashboard implementation.</p>
-    </main>
+    <SignInPage
+      onContinue={(submittedMobile) => {
+        setMobile(submittedMobile)
+        setAuthPage('otp')
+      }}
+    />
   )
 }
 
