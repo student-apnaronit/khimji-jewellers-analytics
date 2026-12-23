@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import Header from './components/Header'
+import Sidebar from './components/Sidebar'
+import Reports from './pages/Reports/Reports'
+import { SHOWROOMS } from './pages/Reports/data/reportsData'
 
 const DEMO_OTP = '482916'
 const OTP_LENGTH = 6
@@ -343,6 +347,42 @@ function OtpVerificationPage({ mobile, onBack }) {
 function App() {
   const [page, setPage] = useState('signin')
   const [mobile, setMobile] = useState('')
+  const [selectedShowroom, setSelectedShowroom] = useState(SHOWROOMS[0])
+  const [pathname, setPathname] = useState(
+    () => window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/',
+  )
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPathname(window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/')
+    }
+    window.addEventListener('popstate', handlePopState)
+    return () => window.removeEventListener('popstate', handlePopState)
+  }, [])
+
+  if (pathname === '/reports') {
+    return (
+      <div className="app-shell">
+        <Sidebar
+          activeNav="Reports"
+          onNavigate={(path) => {
+            if (path === '/reports') {
+              window.history.pushState({}, '', path)
+              setPathname(path)
+            }
+          }}
+        />
+        <div className="main-wrapper">
+          <Header
+            title="Reports"
+            selectedShowroom={selectedShowroom}
+            onSelectShowroom={setSelectedShowroom}
+          />
+          <Reports selectedShowroom={selectedShowroom} />
+        </div>
+      </div>
+    )
+  }
 
   if (page === 'otp') {
     return <OtpVerificationPage mobile={mobile} onBack={() => setPage('signin')} />
